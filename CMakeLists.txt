@@ -1,4 +1,7 @@
-cmake_minimum_required(VERSION 3.13)
+if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
+    set(IOS TRUE)
+endif()
+cmake_minimum_required(VERSION 3.18)
 
 # Extract version from miniaudio.h
 file(READ "${CMAKE_CURRENT_SOURCE_DIR}/miniaudio.h" MINIAUDIO_HEADER_CONTENTS)
@@ -10,7 +13,13 @@ string(REGEX MATCH "#define MA_VERSION_REVISION[ \t]+([0-9]+)" _revision_match "
 set(MA_VERSION_REVISION "${CMAKE_MATCH_1}")
 set(MINIAUDIO_VERSION "${MA_VERSION_MAJOR}.${MA_VERSION_MINOR}.${MA_VERSION_REVISION}")
 
-project(miniaudio VERSION ${MINIAUDIO_VERSION})
+if(IOS)
+    set(LANGS OBJC)
+    set_source_files_properties(miniaudio.c PROPERTIES LANGUAGE OBJC)
+else()
+    set(LANGS C CXX)
+endif()
+project(miniaudio VERSION ${MINIAUDIO_VERSION} LANGUAGES ${LANGS})
 
 
 # Options
@@ -71,7 +80,7 @@ option(MINIAUDIO_NO_NEON                       "Disable NEON optimizations"     
 option(MINIAUDIO_NO_RUNTIME_LINKING            "Disable runtime linking"             OFF)
 option(MINIAUDIO_USE_STDINT                    "Use <stdint.h> for sized types"      OFF)
 option(MINIAUDIO_DEBUG_OUTPUT                  "Enable stdout debug output"          OFF)
-option(MINIAUDIO_INSTALL                       "Enable installation targets"         ON) 
+option(MINIAUDIO_INSTALL                       "Enable installation targets"         ON)
 
 include(GNUInstallDirs)
 
@@ -491,7 +500,7 @@ if (UNIX)
             list(APPEND COMMON_LINK_LIBRARIES ${LIB_DL})  # For dlopen(), etc. Most compilers will link to this by default, but some may not.
         endif()
     endif()
-    
+
     find_library(LIB_PTHREAD NAMES pthread)
     if(LIB_PTHREAD)
         list(APPEND COMMON_LINK_LIBRARIES ${LIB_PTHREAD}) # Some compilers will not link to pthread by default so list it here just in case.
@@ -521,7 +530,7 @@ function(set_source_file_language_cxx source)
 endfunction()
 
 
-# APPLE is true for all Apple platforms. 
+# APPLE is true for all Apple platforms.
 # For macOS (MA_APPLE_DESKTOP, "Darwin" in CMake), the code uses CoreAudio that does not need Objective-C.
 # For the other Apple platforms, the code uses AVFoundation that requires Objective-C.
 if(APPLE AND NOT (CMAKE_SYSTEM_NAME STREQUAL "Darwin"))
@@ -631,7 +640,7 @@ if (NOT MINIAUDIO_NO_EXTRA_NODES)
         if(MINIAUDIO_FORCE_CXX)
             set_source_file_language_cxx(extras/nodes/ma_${name}_node/ma_${name}_node.c)
         endif()
-        
+
         set(libs "${LIBS_TO_INSTALL}")
 
         list(APPEND libs miniaudio_${name}_node)
